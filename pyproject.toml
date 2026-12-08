@@ -1,6 +1,6 @@
 [project]
 name = "mcp-server-spira"
-version = "2.1.0"
+version = "2.1.1"
 description = "A Model Context Protocol (MCP) server enabling AI assistants to interact with Spira by Inflectra."
 readme = "README.md"
 license = "MIT"
@@ -8,7 +8,7 @@ requires-python = ">=3.12"
 keywords = ["MCP", "AI", "GenAI"]
 dependencies = [
     "httpx>=0.28.1",
-    "mcp[cli]>=1.9.2",
+    "mcp[cli]>=1.9.2,<2",
     "python-multipart>=0.0.27",
     # Transitive pins — security fixes
     "idna>=3.15",          # CVE-2026-45409 (DoS via crafted domain names)

@@ -1,9 +1,47 @@
 name: Publish to PyPI
+
+# This workflow is authored in the internal repo but is intended to RUN in the
+# public repo (Inflectra/mcp-server-spira), where it is copied by sync-public.yml.
+# It publishes whenever the version in pyproject.toml changes on main — which
+# happens when sync-public.yml pushes a new release from the internal repo.
+#
+# The repository guard makes this file a no-op if it ever triggers inside the
+# internal repo: PyPI publishing only happens from the public repo.
+
 on:
   push:
-    tags: ["v*.*.*"]
+    branches: [main]
+    paths: ["pyproject.toml"]
+  workflow_dispatch:
+
 jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    # Only run in the public repo. In the internal repo this is a no-op.
+    if: github.repository == 'Inflectra/mcp-server-spira'
+    outputs:
+      should_publish: ${{ steps.check.outputs.should_publish }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - id: check
+        name: Check whether this version is already on PyPI
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -m1 '^version' pyproject.toml | sed -E 's/.*"(.*)".*/\1/')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if curl -sf "https://pypi.org/pypi/mcp-server-spira/$VERSION/json" > /dev/null; then
+            echo "Version $VERSION already on PyPI — skipping publish."
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Version $VERSION not on PyPI — will publish."
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          fi
+        shell: bash
+
   publish:
+    needs: check-version
+    if: needs.check-version.outputs.should_publish == 'true'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
