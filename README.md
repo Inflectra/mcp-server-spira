@@ -83,7 +83,7 @@ with field projection, filtering, and a consistent response envelope.
 |---|---|
 | `product_create_artifact` | Create artifacts (incident, task, requirement, test_case, risk, release, test_set, build, test_step, mitigation, requirement_step) |
 | `product_update_artifact` | Update existing artifacts |
-| `product_record_test_run` | Record automated test results from CI/CD |
+| `product_record_test_run` | Record automated test results from CI/CD, with an optional numeric `release_id` |
 | `create_comment` | Add a comment to an artifact |
 | `create_association` | Link two artifacts (related-to, depends-on, coverage) |
 
