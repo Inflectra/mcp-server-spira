@@ -26,6 +26,7 @@ async def _record_automated_test_run_impl(
     error_count: int,
     test_case_id: int,
     execution_status_id: int,
+    release_id: int | None = None,
 ) -> str:
     """
     Records an automated test result in Spira.
@@ -39,6 +40,7 @@ async def _record_automated_test_run_impl(
         error_count: The number of errors that happened during the test (0 if none)
         test_case_id: The ID of the test case in Spira being executed, without the TC prefix (e.g. TC:12 would be 12)
         execution_status_id: The ID of the execution status of the test (1 = Failed, 2 = Passed, 3 = Not Run, 4 = N/A, 5 = Blocked and 6 = Caution)
+        release_id: The optional numeric ID of the Release to associate with the run.
 
     Returns:
         JSON string with structure:
@@ -80,6 +82,15 @@ async def _record_automated_test_run_impl(
             error_code=ErrorCodes.INVALID_PARAMETER,
             details=validation_error.get("details", {}),
         )
+
+    if release_id is not None:
+        validation_error = ParameterValidator.validate_positive_integer(release_id, "release_id")
+        if validation_error:
+            return format_error_response(
+                error=validation_error["error"],
+                error_code=ErrorCodes.INVALID_PARAMETER,
+                details=validation_error.get("details", {}),
+            )
 
     # Validate error_count (must be non-negative)
     if error_count < 0:
@@ -143,6 +154,9 @@ async def _record_automated_test_run_impl(
             "TestCaseId": test_case_id,
             "ExecutionStatusId": execution_status_id,
         }
+
+        if release_id is not None:
+            body["ReleaseId"] = release_id
 
         # Record the test run using the API method
         record_automated_url = f"projects/{product_id}/test-runs/record"
@@ -210,7 +224,8 @@ def register_tools(mcp) -> None:
             "\n"
             "execution_status_id: 1=Failed, 2=Passed, 3=Not Run, 4=N/A, 5=Blocked, 6=Caution. "
             "test_case_id is the numeric ID without TC prefix (e.g. 12 for TC:12). "
-            "short_message should be 50 chars or less."
+            "short_message should be 50 chars or less. "
+            "release_id is the optional numeric ID of a Release in the selected product."
         ),
         annotations={"readOnlyHint": False, "destructiveHint": False, "openWorldHint": True},
     )
@@ -222,6 +237,7 @@ def register_tools(mcp) -> None:
         test_case_id: int,
         execution_status_id: int,
         product_id: int | None = None,
+        release_id: int | None = None,
     ) -> str:
         """Record an automated test result in Spira."""
         try:
@@ -245,6 +261,7 @@ def register_tools(mcp) -> None:
                 error_count,
                 test_case_id,
                 execution_status_id,
+                release_id=release_id,
             )
         except Exception as e:
             return format_error_response(
